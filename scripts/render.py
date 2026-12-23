@@ -11,6 +11,7 @@ ap.add_argument('--data', default='wrapped/data.json')
 ap.add_argument('--content', default='wrapped/content.json')
 ap.add_argument('--out', default='wrapped')
 ap.add_argument('--html-only', action='store_true')
+ap.add_argument('--only', help='draw some cards only, e.g. 1,2')
 A = ap.parse_args()
 D = json.loads(Path(A.data).read_text(encoding='utf-8'))
 T = json.loads(Path(A.content).read_text(encoding='utf-8'))
@@ -212,7 +213,7 @@ js = '''document.querySelectorAll(".f")[(+location.hash.slice(1)||1)-1].classLis
 const fit=()=>document.querySelectorAll(".fit").forEach(x=>{x.style.width="max-content";const w=x.offsetWidth,m=+x.dataset.w;
 if(w>m){const s=parseFloat(getComputedStyle(x).fontSize),h=x.offsetHeight,abs=getComputedStyle(x).position==="absolute";x.style.fontSize=s*m/w+"px";
 if(abs)x.style.top=parseFloat(x.style.top)+(h-x.offsetHeight)*.6+"px"}});
-document.fonts.ready.then(fit)'''
+window.fitted=document.fonts.ready.then(fit)'''
 page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{YEAR} Wrapped with Claude</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@400..800&display=block"><style>{css}</style></head><body>'''
 page += ''.join(f'<section class="f" style="background:{bg}">{b}<div class="tag" style="color:{tc}">{YEAR} Wrapped</div></section>' for bg, b, tc in pages) + f'<script>{js}</script></body></html>'
 out = Path(A.out).resolve(); out.mkdir(parents=True, exist_ok=True)
@@ -236,7 +237,9 @@ def shot(url, png, w, h):
         '--force-device-scale-factor=1', '--virtual-time-budget=8000', f'--screenshot={png}', url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90)
     if not png.exists(): sys.exit(f'Could not save {png}')
 try:
-    for i in range(1, len(pages) + 1): shot((out / 'cards.html').as_uri() + f'#{i}', out / f'card-{i}.png', 1080, 1920)
+    todo = [int(x) for x in A.only.split(',')] if A.only else range(1, len(pages) + 1)
+    for i in todo: shot((out / 'cards.html').as_uri() + f'#{i}', out / f'card-{i}.png', 1080, 1920)
+    if A.only: print('Saved', ', '.join(f'card-{i}.png' for i in todo), 'in', out); sys.exit()
     sheet = out / 'overview.html'
     sheet.write_text('<style>body{margin:20px;background:#888;display:grid;grid-template-columns:repeat(5,360px);gap:20px}img{width:360px;display:block}</style>' + ''.join(f'<img src="card-{i}.png">' for i in range(1, len(pages) + 1)), encoding='utf-8')
     shot(sheet.as_uri(), out / 'overview.png', 1920, 1340); sheet.unlink()
