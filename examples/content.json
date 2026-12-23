@@ -1,0 +1,60 @@
+{
+ "paid_by": "subscription",
+ "language": "",
+ "stickers": [
+  [
+   "please",
+   212
+  ],
+  [
+   "fix",
+   187
+  ],
+  [
+   "actually",
+   96
+  ],
+  [
+   "tests",
+   88
+  ],
+  [
+   "try again",
+   64
+  ],
+  [
+   "ship",
+   41
+  ],
+  [
+   "wait",
+   37
+  ],
+  [
+   "button",
+   33
+  ]
+ ],
+ "roles": [
+  [
+   "Frontend Engineer",
+   "2,210 file edits · 34 deploys"
+  ],
+  [
+   "Release Manager",
+   "34 deploys · 48 pull requests"
+  ],
+  [
+   "AI Agent Orchestrator",
+   "87 subagents · 214 sessions"
+  ],
+  [
+   "QA Lead",
+   "“tests” typed 88 times"
+  ],
+  [
+   "Night Shift Supervisor",
+   "19 days in a row"
+  ]
+ ]
+}

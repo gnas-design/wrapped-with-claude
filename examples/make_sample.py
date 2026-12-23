@@ -1,0 +1,17 @@
+"""Writes the invented numbers behind the pictures in the README. Nobody's real data."""
+import datetime as dt, json, random
+from pathlib import Path
+r = random.Random(3); here = Path(__file__).parent
+hours = [38, 12, 4, 0, 0, 0, 2, 9, 61, 148, 176, 163, 92, 131, 170, 158, 149, 112, 58, 64, 97, 121, 104, 73]
+days = {str(dt.date(2026, 10, 1) + dt.timedelta(i)): max(0, int(r.gauss(9, 8))) for i in range(80)}
+weeks = [int(x * 1e6) for x in (38, 61, 24, 90, 142, 118, 77, 133, 205, 188, 96, 160, 171)]
+t = sum(weeks)
+data = dict(year=2026, first_day='2026-03-02', last_day='2026-12-19', messages=sum(hours), messages_from_history=0, words_typed=30210, sessions=214, active_days=96, streak=19, busiest_day=74,
+    hours=hours, window=[8, 1], projects=11, subagents=87, deploys=34, edits=2210, commands=5120,
+    tokens=dict(days=90, total=t, input=9_000_000, output=11_000_000, cache_read=int(t * .93), cache_write=80_000_000, sessions=122, best_day=61_000_000, weeks=weeks, cost=1012.40, cache_saved=5310.75, cache_share=.93,
+        models=[dict(name='Opus', tokens=int(t * .7), cost=812.15), dict(name='Sonnet', tokens=int(t * .3), cost=200.25)], unpriced={}),
+    shipping=dict(source='github', total=sum(days.values()), private=int(sum(days.values()) * .7), pull_requests=48, days=days, best_day=max(days.values())),
+    top_words=[['please', 212], ['fix', 187], ['actually', 96], ['tests', 88], ['ship', 41], ['wait', 37], ['button', 33]], top_phrases=[['try again', 64]])
+content = dict(paid_by='subscription', language='', stickers=[['please', 212], ['fix', 187], ['actually', 96], ['tests', 88], ['try again', 64], ['ship', 41], ['wait', 37], ['button', 33]],
+    roles=[['Frontend Engineer', '2,210 file edits · 34 deploys'], ['Release Manager', '34 deploys · 48 pull requests'], ['AI Agent Orchestrator', '87 subagents · 214 sessions'], ['QA Lead', '“tests” typed 88 times'], ['Night Shift Supervisor', '19 days in a row']])
+(here / 'data.json').write_text(json.dumps(data, indent=1), encoding='utf-8'); (here / 'content.json').write_text(json.dumps(content, ensure_ascii=False, indent=1), encoding='utf-8')
