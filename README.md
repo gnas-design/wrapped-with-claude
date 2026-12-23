@@ -4,9 +4,9 @@ Claude không làm Wrapped thì mình tự Wrapped với Claude.
 
 Đây là một skill cho Claude Code. Claude tự đếm số liệu một năm ngay trên máy bạn rồi dựng 9 ảnh dọc 1080 x 1920 để đăng story.
 
-![9 thẻ mẫu, số liệu tự bịa để minh họa](examples/overview.png)
+![9 thẻ Wrapped của chủ repo](examples/overview.png)
 
-*Số trong ảnh là số bịa để minh họa. Ảnh của bạn sẽ dùng số của bạn.* [English](README.en.md)
+*Số trong ảnh là số thật của chủ repo, có tính thêm Amp và Antigravity. Ảnh của bạn sẽ dùng số của bạn, đếm từ Claude Code.* [English](README.en.md)
 
 ## Cài
 

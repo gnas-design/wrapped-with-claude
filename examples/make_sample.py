@@ -1,4 +1,4 @@
-"""Writes the invented numbers behind the pictures in the README. Nobody's real data."""
+"""Writes invented numbers for trying out render.py. Nobody's real data, and not the picture in the README."""
 import datetime as dt, json, random
 from pathlib import Path
 r = random.Random(3); here = Path(__file__).parent

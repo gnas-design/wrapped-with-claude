@@ -4,9 +4,9 @@ Claude doesn't do a Wrapped, so we made our own.
 
 A Claude Code skill. Claude counts your year from the logs on your machine and draws nine 1080 x 1920 story cards.
 
-![The nine cards, with invented numbers](examples/overview.png)
+![The repo owner's nine cards](examples/overview.png)
 
-*The numbers in the picture are invented. Yours will be yours.* [Tiếng Việt](README.md)
+*These are the repo owner's real numbers, with Amp and Antigravity added in. Yours will be your own, counted from Claude Code.* [Tiếng Việt](README.md)
 
 ## Install
 
