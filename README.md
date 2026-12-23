@@ -2,7 +2,7 @@
 
 Claude không làm Wrapped thì mình tự Wrapped với Claude.
 
-Đây là một skill cho Claude Code. Claude tự đếm số liệu một năm ngay trên máy bạn rồi dựng 9 ảnh dọc 1080 x 1920 và một video 30 giây có nhạc để đăng story.
+Mình làm skill này để ai dùng Claude Code cũng có một bản Wrapped của riêng mình. Skill đếm số liệu một năm ngay trên máy bạn, rồi xuất 9 ảnh dọc 1080 x 1920 và một video 30 giây có nhạc để đăng story.
 
 ![9 thẻ Wrapped của chủ repo](examples/overview.png)
 
@@ -30,12 +30,12 @@ Mở một phiên Claude Code mới, gõ:
 /wrapped-with-claude
 ```
 
-Claude hỏi đúng 2 câu:
+Bạn trả lời 2 câu:
 
 1. **Bạn thích gu thiết kế gì?** Mặc định theo mẫu ở trên, hoặc tự điền.
 2. **Bạn thích nhạc gì?** Mặc định là drill, hoặc tự điền thể loại hay đường dẫn tới file nhạc của bạn.
 
-Sau đó Claude đếm số liệu, chọn 8 từ bạn hay gõ và 5 vị trí hợp với bạn, hỏi bạn duyệt, rồi xuất ảnh và video vào thư mục `wrapped/`.
+Sau đó skill đếm số liệu, chọn 8 từ bạn hay gõ và 5 vị trí hợp với bạn, hỏi bạn duyệt, rồi xuất ảnh và video vào thư mục `wrapped/`.
 
 ## Cần có
 
@@ -60,10 +60,10 @@ Sau đó Claude đếm số liệu, chọn 8 từ bạn hay gõ và 5 vị trí 
 
 **Tôi dùng claude.ai, không dùng Claude Code?** Chưa hỗ trợ. Skill này chỉ đọc được lịch sử của Claude Code.
 
-**Nhạc có dính bản quyền không?** Nhạc có sẵn được tạo hoàn toàn bằng code, không dùng mẫu âm thanh của ai. Nếu bạn đưa file nhạc riêng thì bạn tự lo bản quyền bài đó.
+**Nhạc có dính bản quyền không?** Không. Nhạc có sẵn được tổng hợp từ đầu, không dùng mẫu âm thanh của ai. Nếu bạn đưa file nhạc riêng thì bạn tự lo bản quyền bài đó.
 
 **Muốn làm năm khác?** Nhờ Claude chạy với `--year 2025`.
 
 ---
 
-MIT. Sửa, chế lại thoải mái. Dự án cá nhân, không phải sản phẩm của Anthropic.
+MIT. Sửa, chế lại thoải mái. Dự án cá nhân của [gnas-design](https://github.com/gnas-design), không phải sản phẩm của Anthropic.
