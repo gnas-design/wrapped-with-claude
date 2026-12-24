@@ -44,5 +44,5 @@ await Promise.all(tabs.map(async (tab, i) => {
 fs.writeFileSync(path.join(tmp, 'l.txt'), tabs.map((_, i) => `file 'v${i}.mp4'\n`).join(''));
 const out = path.join(dir, 'wrapped.mp4'), tail = 'loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000';
 await ff(['-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'l.txt'), '-i', wav, ...(own ? ['-ss', String(from), '-i', music] : []),
-  ...(own ? ['-filter_complex', `[2:a]aresample=48000,loudnorm=I=-15:TP=-2,aresample=48000,apad,atrim=0:29.6,afade=t=in:d=0.05,afade=t=out:st=28.2:d=1.4[m];[1:a]volume=0.35[s];[m][s]amix=inputs=2:normalize=0,${tail}[a]`, '-map', '0:v', '-map', '[a]'] : ['-af', tail]), '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-t', '29.6', '-movflags', '+faststart', out]).done;
+  ...(own ? ['-filter_complex', `[2:a]aresample=48000,loudnorm=I=-15:TP=-2,aresample=48000,apad,atrim=0:29.6,afade=t=in:d=0.05,afade=t=out:st=28.2:d=1.4[m];[1:a]volume=0.35[s];[m][s]amix=inputs=2:normalize=0,${tail}[a]`, '-map', '0:v', '-map', '[a]'] : ['-af', tail]), '-c:v', 'copy', '-bsf:v', 'h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1', '-c:a', 'aac', '-b:a', '192k', '-t', '29.6', '-movflags', '+faststart', out]).done;
 console.log(`Video saved: ${out}`); process.exit(0);
