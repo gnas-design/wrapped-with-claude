@@ -194,6 +194,30 @@ def run(cmd, cwd=None):
         r = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60)
         return r.stdout.decode('utf-8', 'ignore') if r.returncode == 0 else ''
     except Exception: return ''
+# commits on this machine: when they were made, and which ones an AI co-signed
+AI = re.compile(r'\b(claude|codex|chatgpt|gemini|antigravity|copilot|cursor|amp|aider|devin|windsurf|opencode)\b', re.I)
+BOT = re.compile(r'^no-?reply@|\[bot\]|^copilot@|^(?:\d+\+)?copilot@users\.noreply|@(?:cursor|ampcode|aider|windsurf|opencode)\.\w+$', re.I)
+def signer(who):
+    """The AI behind a co-author line, or ''. People can be called Claude or Devin, so the address has to be a tool's."""
+    name, _, mail = who.partition('<'); hit = AI.search(name)
+    return hit.group(1).title() if hit and BOT.search(mail.strip(' >')) else ''
+repos = {}
+for cwd in cwds:
+    if os.path.isdir(cwd):
+        r = run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], cwd).strip()
+        if r: repos.setdefault(r, cwd)
+shas = {}; used = set(); nights = collections.Counter(); signed = set(); signers = collections.Counter()
+for r, cwd in repos.items():
+    me = run(['git', 'config', 'user.email'], cwd).strip()
+    if not me: continue
+    for l in run(['git', 'log', '--all', '--no-merges', '--fixed-strings', '--author=' + me, '--since=%s 00:00' % START, '--until=%s 23:59' % END, '--date=format:%Y-%m-%d %H', '--format=%x1e%H %ad %(trailers:key=Co-authored-by,valueonly,unfold,separator=%x7C)'], cwd).split('\x1e'):
+        h, d, hh, who = (l.strip() + '   ').split(' ', 3)
+        if not hh.isdigit() or h in shas: continue
+        shas[h] = d; used.add(r)
+        if int(hh) < 7: nights[d] += 1
+        names = {signer(x) for x in who.split('|')} - {''}
+        if names: signed.add(h)
+        for x in names: signers[x] += 1
 ship = None
 if not A.no_github:
     q = ('{viewer{contributionsCollection(from:"%sT00:00:00Z",to:"%sT23:59:59Z"){restrictedContributionsCount totalCommitContributions totalPullRequestContributions '
@@ -209,17 +233,6 @@ if not A.no_github:
                         pull_requests=int(n) if n.isdigit() else c['totalPullRequestContributions'], days=dd)
     except (KeyError, TypeError, ValueError): pass
 if not ship:
-    repos = {}
-    for cwd in cwds:
-        if os.path.isdir(cwd):
-            r = run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], cwd).strip()
-            if r: repos.setdefault(r, cwd)
-    shas = {}; used = set()
-    for r, cwd in repos.items():
-        me = run(['git', 'config', 'user.email'], cwd).strip()
-        if not me: continue
-        for l in run(['git', 'log', '--all', '--no-merges', '--fixed-strings', '--author=' + me, '--since=%s 00:00' % START, '--until=%s 23:59' % END, '--date=short', '--format=%H %ad'], cwd).splitlines():
-            h, d = l.split(' ', 1); shas[h] = d; used.add(r)
     if shas:
         ship = dict(source='git', total=len(shas), repos=len(used), days=dict(collections.Counter(shas.values())))
 if not ship:
@@ -239,7 +252,7 @@ data = dict(year=YEAR, first_day=str(first), last_day=str(END), messages=n_msg, 
         sessions=len(tok_sessions), best_day=max(byday.values(), default=0), weeks=weeks, cost=round(cost, 2), cache_saved=round(saved, 2),
         cache_share=round(tot[2] / tokens, 4) if tokens else 0,
         models=[dict(name=k, tokens=a[0], cost=round(a[1], 2)) for k, a in sorted(fam.items(), key=lambda x: -x[1][1])], unpriced=dict(unpriced)),
-    shipping=ship, top_words=[[w, n] for w, n in cand[:150]], top_phrases=[[w, n] for w, n in pairs[:50]])
+    shipping=ship, commits=dict(total=len(shas), after_midnight=sum(nights.values()), nights=dict(sorted(nights.items())), signed=len(signed), signers=dict(signers.most_common())), top_words=[[w, n] for w, n in cand[:150]], top_phrases=[[w, n] for w, n in pairs[:50]])
 out = Path(A.out); out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding='utf-8')
 print(f'{out}: {n_msg:,} messages, {len(days)} active days, {tokens:,} tokens in {data["tokens"]["days"]} days, {ship["total"]:,} from {ship["source"]}')

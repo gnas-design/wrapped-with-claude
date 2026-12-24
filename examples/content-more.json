@@ -1,0 +1,138 @@
+{
+ "paid_by": "subscription",
+ "language": "",
+ "stickers": [
+  [
+   "please",
+   212
+  ],
+  [
+   "fix",
+   187
+  ],
+  [
+   "actually",
+   96
+  ],
+  [
+   "tests",
+   88
+  ],
+  [
+   "try again",
+   64
+  ],
+  [
+   "ship",
+   41
+  ],
+  [
+   "wait",
+   37
+  ],
+  [
+   "button",
+   33
+  ]
+ ],
+ "roles": [
+  [
+   "Frontend Engineer",
+   "2,210 file edits · 34 deploys"
+  ],
+  [
+   "Release Manager",
+   "34 deploys · 48 pull requests"
+  ],
+  [
+   "AI Agent Orchestrator",
+   "87 subagents · 214 sessions"
+  ],
+  [
+   "QA Lead",
+   "“tests” typed 88 times"
+  ],
+  [
+   "Night Shift Supervisor",
+   "19 days in a row"
+  ]
+ ],
+ "cards": [
+  "cover",
+  "lineup",
+  "bill",
+  "tokens",
+  "night",
+  "together",
+  "shipping",
+  "stock",
+  "wall",
+  "ratio",
+  "change",
+  "stickers",
+  "roles"
+ ],
+ "card_data": {
+  "lineup": {
+   "label": "Sessions, last 90 days",
+   "tools": [
+    [
+     "Claude Code",
+     122
+    ],
+    [
+     "Codex",
+     64
+    ],
+    [
+     "Antigravity",
+     21
+    ]
+   ]
+  },
+  "stock": {
+   "label": "things made this year",
+   "shelves": [
+    [
+     "Landing pages",
+     9
+    ],
+    [
+     "Side projects",
+     5
+    ],
+    [
+     "Scripts",
+     14
+    ],
+    [
+     "Design systems",
+     1
+    ]
+   ]
+  },
+  "wall": {
+   "label": "videos rendered",
+   "count": 64
+  },
+  "ratio": {
+   "title": "Tough crowd.",
+   "number": "410",
+   "label": "AI reviews of AI work",
+   "yes": 6,
+   "band": "6 in 10 sent back"
+  },
+  "change": {
+   "title": "Tidy desk.",
+   "label": "shorter instructions file",
+   "before": [
+    "January",
+    4200
+   ],
+   "after": [
+    "December",
+    1300
+   ]
+  }
+ }
+}

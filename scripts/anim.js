@@ -136,4 +136,5 @@ function init(){ // measure at rest, then build torn halves
   h.style.clipPath='polygon('+pts.map(p=>p.join('px ')+'px').join(',')+')';h.style.transformOrigin='540px 780px';document.body.append(h);return h});
  render(0)}
 init();
-window.render=render;return true});
+window.render=render;window.kit={P,T,L,cl,io,spr,back,lin,split,count,tn,IG,F,coin,halves}; // for film.js
+return true});

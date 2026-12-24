@@ -8,15 +8,19 @@ export const STYLES = {
   dance: { drums: 'four', bass: 'pump', lead: 'pluck', bright: 1.2 },
   piano: { drums: 'none', bass: 'none', lead: 'piano', bright: .8 },
 };
-const SR = 48000, D = 29.6, N = Math.round(D * SR), B = 60 / 144, S = B / 4, BAR = B * 4, TAU = 2 * Math.PI;
+const SR = 48000, B = 60 / 144, S = B / 4, BAR = B * 4, TAU = 2 * Math.PI;
 
 export function makeAudio(file, ev, { style = 'drill', key = 0, effectsOnly = false } = {}) {
   const st = STYLES[style]; if (!st) throw new Error(`Unknown music style "${style}". Use one of: ${Object.keys(STYLES).join(', ')}`);
+  // ev.film is there when the cards are not the usual nine: how long the film is and where each card went
+  const film = ev.film, D = film ? film.total : 29.6, N = Math.round(D * SR), END = film ? film.last : 16;
+  const at = (card, t) => !film ? t : card in film.start ? t + film.start[card] : NaN, leave = (card, t) => film ? film.next[card] ?? NaN : t;
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, noise = () => rnd() * 2 - 1;
   const mk = () => [new Float32Array(N), new Float32Array(N)], bus = { mus: mk(), bass: mk(), drum: mk(), fx: mk(), rev: mk() };
   const hz = m => 440 * 2 ** ((m + key - 69) / 12);
   // write one mono voice into a bus: f(seconds, index) -> sample
   const put = (b, t, len, g, pan, rev, f) => {
+    if (!Number.isFinite(t)) return; // a sound of a card that is not in this film
     const i0 = Math.round(t * SR), n = Math.round(len * SR), l = Math.min(1, 1 - pan) * g, r = Math.min(1, 1 + pan) * g, [L, R] = bus[b], [A, Z] = bus.rev;
     for (let i = 0; i < n; i++) { const j = i0 + i, v = f(i / SR, i); if (j < 0 || j >= N) continue; const e = Math.min(1, (n - i) / 240) * v; L[j] += e * l; R[j] += e * r; if (rev) { A[j] += e * l * rev; Z[j] += e * r * rev } }
   };
@@ -51,24 +55,24 @@ export function makeAudio(file, ev, { style = 'drill', key = 0, effectsOnly = fa
 
   // ---------- the tune: i VI iv V in F minor, a new line every four bars
   const CH = { i: [53, 56, 60], VI: [53, 56, 61], iv: [53, 58, 61], V: [52, 58, 60], III: [51, 56, 60] }, RT = { i: 29, VI: 25, iv: 34, V: 24, III: 32 };
-  const FORM = 'i VI iv V i VI iv V i III VI V iv V i VI i'.split(' ');
+  const LINE = 'i VI iv V i VI iv V i III VI V iv V i VI'.split(' '), FORM = [...Array.from({ length: END }, (_, b) => LINE[b % 16]), 'i'];
   const M1 = { i: [[0, 72], [3, 68], [6, 65], [8, 68], [11, 72], [14, 73]], VI: [[0, 73], [3, 68], [6, 65], [8, 68], [11, 72], [14, 68]], iv: [[0, 73], [3, 70], [6, 65], [8, 70], [11, 73], [14, 77]], V: [[0, 76], [3, 72], [6, 67], [8, 70], [11, 72], [14, 67]], III: [[0, 75], [3, 72], [6, 68], [8, 72], [11, 75], [14, 77]] };
   const M2 = { i: [[0, 77], [6, 75], [8, 72], [14, 68]], VI: [[0, 73], [6, 72], [8, 68], [12, 65]], iv: [[0, 70], [4, 73], [8, 77], [14, 75]], V: [[0, 76], [6, 72], [10, 70], [14, 67]], III: [[0, 80], [6, 77], [8, 75], [14, 72]] };
-  const gap = [[12.9, 13.32], [26.25, 26.66]], mute = t => gap.some(([a, b]) => t >= a && t < b), slow = st.drums === 'lofi' || st.drums === 'none';
+  const tearAt = leave('cache', 13.3333), gap = film ? [[tearAt - .4333, tearAt - .0133], [END * BAR - .4167, END * BAR - .0067]] : [[12.9, 13.32], [26.25, 26.66]], mute = t => gap.some(([a, b]) => t >= a && t < b), slow = st.drums === 'lofi' || st.drums === 'none';
   if (!effectsOnly) {
     FORM.forEach((c, b) => {
-      const t0 = b * BAR; if (b === 16) return;
-      const mel = (b >= 8 && b < 12) || (slow && b % 2) ? M2[c] : M1[c];
-      for (const [s, m] of mel) { const t = t0 + s * S; if (mute(t)) continue; lead(m, t + rnd() * .005, S * 4, (b < 2 ? .2 : .26) * (s % 8 ? .9 : 1.1), .12); if (b >= 12 && !slow) lead(m + 12, t, S * 3, .07, -.35) }
+      const t0 = b * BAR, v = b % 16; if (b === END) return;
+      const mel = (v >= 8 && v < 12) || (slow && b % 2) ? M2[c] : M1[c];
+      for (const [s, m] of mel) { const t = t0 + s * S; if (mute(t)) continue; lead(m, t + rnd() * .005, S * 4, (b < 2 ? .2 : .26) * (s % 8 ? .9 : 1.1), .12); if (v >= 12 && !slow) lead(m + 12, t, S * 3, .07, -.35) }
       for (const m of CH[c]) lead(m, t0 + rnd() * .012, BAR * .85, slow ? .15 : .11, -.15);
       if (st.bass === 'none') lead(RT[c] + 12, t0, BAR * .9, .2, -.1);
       pad(CH[c], t0, BAR, b < 2 ? .012 : .022);
     });
-    for (const m of [41, 53, 60, 65, 68, 72]) lead(m, 16 * BAR, 2.6, .2, .05);
-    [[4, 77], [6, 80], [8, 84]].forEach(([s, m]) => lead(m, 16 * BAR + s * S, 2, .16, .2)); pad(CH.i, 16 * BAR, 2.4, .024);
+    for (const m of [41, 53, 60, 65, 68, 72]) lead(m, END * BAR, 2.6, .2, .05);
+    [[4, 77], [6, 80], [8, 84]].forEach(([s, m]) => lead(m, END * BAR + s * S, 2, .16, .2)); pad(CH.i, END * BAR, 2.4, .024);
     const low = (s, len, o, to, b) => { const t = b * BAR + s * S; if (mute(t)) return; let e = t + len * S; for (const [a] of gap) if (t < a && e > a) e = a; const r = RT[FORM[b]]; bass(r + o, t, e - t, .5, to === undefined ? undefined : r + to) };
-    for (let b = 2; b < 16; b++) {
-      const t0 = b * BAR, odd = b % 2, at = s => t0 + s * S, on = (f, s, ...a) => { if (!mute(at(s))) f(at(s), ...a) };
+    for (let b = 2; b < END; b++) {
+      const t0 = b * BAR, odd = b % 2, on = (f, s, ...a) => { const t = t0 + s * S; if (!mute(t)) f(t, ...a) };
       if (st.bass === 'slide') (odd ? [[0, 3, 0], [3, 3, 0], [6, 4, 0, 12], [11, 2, 3], [13, 3, 1, 0]] : [[0, 5, 0], [6, 2, 0], [10, 3, 0], [13, 3, 12, 7]]).forEach(x => low(...x.concat(x.length < 4 ? [undefined] : []), b));
       if (st.bass === '808') (odd ? [[0, 6, 0], [6, 4, 0], [11, 5, 0]] : [[0, 7, 0], [10, 6, 0]]).forEach(x => low(...x, undefined, b));
       if (st.bass === 'soft') [[0, 7, 12], [8, 3, 12], [11, 5, 19]].forEach(x => low(...x, undefined, b));
@@ -88,7 +92,7 @@ export function makeAudio(file, ev, { style = 'drill', key = 0, effectsOnly = fa
         for (const s of [0, 4, 8, 12]) on(kick, s, .95); for (const s of [4, 12]) if (b !== 9) on(snare, s, .6); for (const s of [2, 6, 10, 14]) on(hat, s, .6, 1); for (let s = 0; s < 16; s++) on(hat, s, .3);
       }
     }
-    if (st.bass !== 'none') { bass(29, 16 * BAR, 2.6, .5); if (st.drums !== 'lofi') kick(16 * BAR) }
+    if (st.bass !== 'none') { bass(29, END * BAR, 2.6, .5); if (st.drums !== 'lofi') kick(END * BAR) }
   }
 
   // ---------- paper, coins and stamps, on the picture
@@ -101,12 +105,13 @@ export function makeAudio(file, ev, { style = 'drill', key = 0, effectsOnly = fa
   const beep = (t, len, g) => put('fx', t, len, g, 0, .1, q => Math.tanh(1.5 * Math.sin(TAU * 2093 * q)) * Math.min(1, q / .002) * Math.min(1, (len - q) / .008));
   const tear = t => { const b = bp(2400, 1); let e = 0; put('fx', t - .03, .5, .75, 0, .15, q => { if (rnd() < .02) e = .4 + rnd() * .6; e *= .9985; return b(noise(), 1500 + 4500 * q) * (e + .15) * Math.min(1, q / .02) * Math.exp(-q * 4) }) };
   for (let i = 0; i < 5; i++) { const b = bp(1500, 1.5), t = .104 + .3125 * i; put('fx', t, .19, .4, 0, .08, q => b(noise()) * (.35 + .65 * (Math.sin(TAU * 62 * q) > 0)) * Math.min(1, q / .01)); click(t + .19, .3, 900) }
-  [3.3333, 10, 20, 22.5, 25].forEach(t => whoosh(t)); ev.rows.forEach((t, i) => click(t + .03, .16, 2300 + 60 * i, .2)); till(5.4167, .34);
-  ping(6.6667, .3, 3100); boom(6.6667, .35); let last = -1; for (const t of [...ev.coins].sort((a, b) => a - b)) if (t - last > .03) { last = t; ping(t, .035 + .04 * rnd(), 2600 + 2600 * rnd(), rnd() * 1.2 - .6, 16) }
-  till(8.9583, .22); for (let i = 0; i < 9; i++) click(10.4167 + i * S, .12, 2500 + 90 * i, -.2); till(ev.saved, .22);
-  tear(13.3333); ev.stamps.forEach((t, i) => { const u = i / Math.max(1, ev.stamps.length - 1); thud(t, .32 + .14 * u, 120 + 60 * u, .25 * (i % 2 ? -1 : 1)) }); boom(16.6667, .45); thud(ev.punch, .5, 90);
-  ev.bars.forEach((t, i) => click(t, .11, 2000 + 60 * i, -.4 + i / 29)); thud(20, .55, 80); thud(20.4167, .6, 110); for (let i = 0; i < 8; i++) beep(20.8333 + i * S, .022, .03); beep(21.6667, .13, .09);
-  ev.stickers.forEach((t, i) => thud(t, .45, 150 + 12 * i, .3 * (i % 2 ? -1 : 1))); ev.cards.forEach((t, i) => whoosh(t, .16 + .02 * i)); boom(26.6667, .5); [26.6667, 27.0833, 27.2917, 27.5].forEach(t => thud(t, .45, 130)); till(27.9167, .16);
+  [['cover', 3.3333], ['tokens', 10], ['hours', 20], ['shipping', 22.5], ['stickers', 25]].forEach(x => whoosh(leave(...x))); ev.rows.forEach((t, i) => click(t + .03, .16, 2300 + 60 * i, .2)); till(at('bill', 5.4167), .34);
+  ping(leave('bill', 6.6667), .3, 3100); boom(leave('bill', 6.6667), .35); let last = -1; for (const t of [...ev.coins].sort((a, b) => a - b)) if (t - last > .03) { last = t; ping(t, .035 + .04 * rnd(), 2600 + 2600 * rnd(), rnd() * 1.2 - .6, 16) }
+  till(at('tokens', 8.9583), .22); for (let i = 0; i < 9; i++) click(at('cache', 10.4167) + i * S, .12, 2500 + 90 * i, -.2); till(ev.saved ?? NaN, .22);
+  tear(tearAt); ev.stamps.forEach((t, i) => { const u = i / Math.max(1, ev.stamps.length - 1); thud(t, .32 + .14 * u, 120 + 60 * u, .25 * (i % 2 ? -1 : 1)) }); boom(leave('regular', 16.6667), .45); thud(ev.punch ?? NaN, .5, 90);
+  ev.bars.forEach((t, i) => click(t, .11, 2000 + 60 * i, -.4 + i / 29)); thud(at('shipping', 20), .55, 80); thud(at('shipping', 20.4167), .6, 110); for (let i = 0; i < 8; i++) beep(at('shipping', 20.8333) + i * S, .022, .03); beep(at('shipping', 21.6667), .13, .09);
+  ev.stickers.forEach((t, i) => thud(t, .45, 150 + 12 * i, .3 * (i % 2 ? -1 : 1))); ev.cards.forEach((t, i) => whoosh(t, .16 + .02 * i)); boom(at('roles', 26.6667), .5); [26.6667, 27.0833, 27.2917, 27.5].forEach(t => thud(at('roles', t), .45, 130)); till(at('roles', 27.9167), .16);
+  if (film) for (const [kind, t, g] of film.hits) ({ thud: () => thud(t, g, 130), click: () => click(t, g, 2300), ping: () => ping(t, g, 2600), whoosh: () => whoosh(t, g) })[kind]();
 
   // ---------- mix: reverb, duck the music under the kick, soft limit
   const wet = mk(); bus.rev.forEach((x, c) => { // four combs and two allpasses per side
