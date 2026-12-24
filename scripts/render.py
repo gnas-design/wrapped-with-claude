@@ -74,7 +74,7 @@ pages = []
 
 # 1 cover
 inner = f'''<div style="position:absolute;inset:0;background:linear-gradient(#0005,#0000 60px)"></div>
-<div class="xc" style="position:absolute;left:52px;top:118px;font-size:244px;line-height:.98">Wrapped<br>with<br>Claude.</div>
+<div class="xc" style="position:absolute;left:52px;top:118px;font-size:244px;line-height:.98">Wrapped<br>with<br>{e(T.get('with') or 'Claude')}.</div>
 <div style="position:absolute;left:60px;right:60px;top:900px;border-top:4px dashed {INK}"></div>
 <div class="xc" style="position:absolute;left:56px;top:936px;font-size:150px;line-height:.9">{YEAR}</div>
 <div style="position:absolute;right:60px;top:944px">{barcode(420, 118, 4)}</div>'''
@@ -83,19 +83,20 @@ pages.append((V, slot(64, '32px') + paper(110, 334, 860, 1140, inner) + slot(34,
     txt(110, 1590, 62, 'You kept the receipts.', PAP, 'font-weight:700;letter-spacing:-.02em'), PAP))
 
 # 2 the bill
-extra = T.get('other_tools', [])[:1]
+extra = T.get('other_tools', [])[:3]
 if extra:
-    lines = [('Claude Code', K['cost'], f'{pl(K["sessions"], "session")}, {short(K["total"])} tokens')] + [(x['name'], x['cost'], x.get('detail', '')) for x in extra]
+    lines = [('Claude Code', K['cost'], f'{pl(K["sessions"], "session")}, {short(K["total"])} tokens')] + [(x['name'], x.get('cost'), x.get('detail', '')) for x in extra]
 else:
     ms = K['models']; lines = [(f'Claude {m["name"]}', m['cost'], f'{short(m["tokens"])} tokens') for m in ms[:2]]
     if len(ms) > 2:
         rest = ms[1:]; lines[1] = (' + '.join(m['name'] for m in rest), sum(m['cost'] for m in rest), f'{short(sum(m["tokens"] for m in rest))} tokens')
-total = sum(l[1] for l in lines)
+total = sum(l[1] or 0 for l in lines)
+jokes = f"{row('Asking nicely', '$0.00')}{row('Changing your mind', 'included')}<hr>" if len(lines) < 3 else ''
 note = 'Estimated at API prices.<br>' + ('Your invoice may differ.' if T.get('paid_by') == 'api' else 'Not what you actually paid.')
 inner = f'''<div class="m" style="position:absolute;left:60px;right:60px;top:64px;font-size:31px">
 {row('<b>YOUR TAB</b>', f'<b>LAST {K["days"]} DAYS</b>')}<hr>
-{''.join(row(e(n), usd(c, True)) + row(e(d), '', 's') for n, c, d in lines)}<hr>
-{row('Asking nicely', '$0.00')}{row('Changing your mind', 'included')}<hr></div>
+{''.join(row(e(n), 'tokens only' if c is None else usd(c, True)) + row(e(d), '', 's') for n, c, d in lines)}<hr>
+{jokes}</div>
 <div class="m" style="position:absolute;left:60px;top:620px;font-size:31px"><b>TOTAL</b></div>
 {big(52, 655, 262, usd(total), INK, 750, 1)}
 <div class="m" style="position:absolute;left:60px;top:925px;font-size:28px;line-height:1.4">{note}</div>
@@ -117,7 +118,7 @@ def spell(n):
         if n >= lim * .9995: return f'{n / lim:.1f}'.rstrip('0').rstrip('.') + ' ' + s if n / lim < 99.95 else f'{n / lim:.0f} {s}'
     return str(int(n))
 pages.append((C, big(84, 230, 128, 'Tokens of<br>appreciation.', PAP, 920) + big(84, 535, 330, short(K['total']), Y, 912, .8, True) +
-    f'''<div style="position:absolute;right:88px;top:815px;width:620px;text-align:right;font-size:38px;font-weight:600;line-height:1.25;color:{PAP}">tokens in {K["days"]} days.<br>{spell(K["best_day"])} of them in one day.</div>
+    f'''<div style="position:absolute;right:88px;top:815px;width:620px;text-align:right;font-size:38px;font-weight:600;line-height:1.25;color:{PAP}">{"Claude " if extra else ""}tokens in {K["days"]} days.<br>{spell(K["best_day"])} of them in one day.</div>
 <svg width="920" height="930" style="position:absolute;left:80px;top:690px;overflow:visible">{o}</svg>
 <div style="position:absolute;left:84px;right:84px;top:1622px;border-top:4px solid {PAP}"></div>''' + foot(1650, PAP, f'One coin = {spell(unit)} tokens', 'One stack = one week'), PAP))
 
@@ -205,9 +206,9 @@ pages.append((P, big(84, 225, 190, 'Sticky words.', INK, 920) + o + foot(1690, I
 o = ''
 for i, ((t, s), (bg, fg)) in enumerate(zip(T['roles'], [(V, PAP), (Y, INK), (P, INK), (G, PAP), (PAP, INK)])):
     o += f'<div class="sh" style="left:{[70, 96, 64, 100, 76][i]}px;top:{505 + i * 186}px;width:920px;height:215px;transform:rotate({[-1.5, 1.2, -1, 1.4, -.8][i]}deg)"><div style="position:absolute;inset:0;background:{bg};color:{fg};border-radius:22px">{big(44, 16, 98, e(t), fg, 832, 1)}<div class="fit" data-w="828" style="position:absolute;left:48px;top:130px;font-size:32px;font-weight:600;white-space:nowrap">{e(s)}</div></div></div>'
-src = 'Real data from Claude Code' + (f', {e(extra[0]["name"])}' if extra else '') + (' and GitHub' if SH['source'] == 'github' else ' and git' if SH['source'] == 'git' else '')
+src = 'Real data from Claude Code' + ''.join(f', {e(x["name"])}' for x in extra) + (' and GitHub' if SH['source'] == 'github' else ' and git' if SH['source'] == 'git' else '')
 pages.append((C, big(84, 225, 184, 'In the cards.', PAP, 920) + txt(90, 412, 40, 'Roles that fit how you work.', PAP) + o +
-    f'<div class="xc" style="position:absolute;left:84px;top:1496px;font-size:150px;line-height:.92;color:{PAP}">Ok.<br>Let’s ship {YEAR + 1}.</div>' + foot(1790, PAP, src), PAP))
+    f'<div class="xc" style="position:absolute;left:84px;top:1496px;font-size:150px;line-height:.92;color:{PAP}">Ok.<br>Let’s ship {YEAR + 1}.</div>' + foot(1790, PAP, src if len(extra) < 3 else src.replace('Real data from ', '')), PAP))
 
 # ---------- optional cards: drawn only when listed under "cards". card_data in content.json holds what cannot be counted
 def need(card, *keys):
@@ -332,7 +333,7 @@ const fit=()=>document.querySelectorAll(".fit").forEach(x=>{x.style.width="max-c
 if(w>m){const s=parseFloat(getComputedStyle(x).fontSize),h=x.offsetHeight,abs=getComputedStyle(x).position==="absolute";x.style.fontSize=s*m/w+"px";
 if(abs)x.style.top=parseFloat(x.style.top)+(h-x.offsetHeight)*.6+"px"}});
 window.fitted=document.fonts.ready.then(fit)'''
-page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{YEAR} Wrapped with Claude</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@400..800&display=block"><style>{css}</style></head><body{'' if ORDER == DEFAULT else f' data-cards="{" ".join(ORDER)}"'}>'''
+page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{YEAR} Wrapped with {e(T.get('with') or 'Claude')}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@400..800&display=block"><style>{css}</style></head><body{'' if ORDER == DEFAULT else f' data-cards="{" ".join(ORDER)}"'}>'''
 page += ''.join(f'<section class="f" data-card="{k}" style="background:{bg}">{b}<div class="tag" style="color:{tc}">{YEAR} Wrapped</div></section>' for k, (bg, b, tc) in zip(DEFAULT + [c for c in ORDER if c not in DEFAULT], pages)) + f'<script>{js}</script></body></html>'
 out = Path(A.out).resolve(); out.mkdir(parents=True, exist_ok=True)
 (out / 'cards.html').write_text(page, encoding='utf-8')

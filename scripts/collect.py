@@ -2,7 +2,8 @@
 """Count a year of Claude Code from the logs on this machine.
 
 Reads  ~/.claude (or $CLAUDE_CONFIG_DIR), local git repos, and GitHub through
-`gh` when it is signed in. Writes data.json with totals only: no message text,
+`gh` when it is signed in. Codex and Antigravity are counted too when their logs
+are on this machine. Writes data.json with totals only: no message text,
 no project names, no file paths. Python 3.8+, standard library only.
 """
 import argparse, collections, datetime as dt, json, os, re, subprocess, sys, unicodedata
@@ -173,6 +174,50 @@ n_weeks = max(1, -(-span // 7))
 weeks = [0] * n_weeks
 for d, s in byday.items(): weeks[n_weeks - 1 - (END - d).days // 7] += s
 
+# ---------- other AIs on this machine: the same days as Claude's tokens, kept apart from Claude's numbers
+def codex():
+    root = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex'); done = set(); by = {}; ses = set()
+    logs = [f for d in ('sessions', 'archived_sessions') if (root / d).is_dir() for f in (root / d).glob('**/*.jsonl')]
+    for f in sorted(logs, key=lambda f: f.name):
+        try: fh = open(f, encoding='utf-8', errors='ignore')
+        except OSError: continue
+        with fh:
+            model = 'unknown'
+            for line in fh:
+                if '"turn_context"' not in line and '"token_count"' not in line: continue
+                try: o = json.loads(line)
+                except ValueError: continue
+                p = o.get('payload') if isinstance(o, dict) else None
+                if not isinstance(p, dict): continue
+                if o.get('type') == 'turn_context': model = str(p.get('model') or model); continue
+                info = p.get('info')
+                if p.get('type') != 'token_count' or not isinstance(info, dict): continue
+                a, u = info.get('total_token_usage'), info.get('last_token_usage')
+                if not isinstance(a, dict) or not isinstance(u, dict): continue
+                key = (a.get('total_tokens'), a.get('input_tokens'), a.get('output_tokens'), u.get('total_tokens'))
+                if key in done: continue          # a forked session starts with a copy of the old one
+                done.add(key); when = local(o.get('timestamp'))
+                if not when or not tok_first <= when.date() <= END: continue
+                v = by.setdefault(model, [0, 0, 0]); ses.add(f.name); hit = u.get('cached_input_tokens') or 0
+                for i, n in enumerate(((u.get('input_tokens') or 0) - hit, hit, u.get('output_tokens') or 0)): v[i] += n
+    return (len(ses), by) if ses else None
+def tool(name, got):
+    if not got: return None
+    ses, by = got; rates = PR.get('others', {}); ms = []
+    for m, v in sorted(by.items(), key=lambda x: -sum(x[1])):
+        r = rates.get(max((k for k in rates if m.startswith(k)), key=len, default='')) 
+        if r and sum(v[3:]) and len(r) < 4: r = None          # cache writes need the fourth rate
+        ms.append(dict(name=m, tokens=sum(v), input=v[0], cached=v[1], output=v[2], cost=round(sum(a * b for a, b in zip(v, r)) / 1e6, 2) if r else None))
+    return dict(name=name, sessions=ses, tokens=sum(m['tokens'] for m in ms), cost=None if any(m['cost'] is None for m in ms) else round(sum(m['cost'] for m in ms), 2), models=ms)
+def antigravity():
+    import read_antigravity
+    return read_antigravity.count(local, tok_first, END)
+others = []
+for name, read in (('Codex', codex), ('Antigravity', antigravity)):
+    try: others.append(tool(name, read()))
+    except Exception as x: print(f'{name}: could not be read ({type(x).__name__}), left out.')     # never in the way of the Claude count
+others = [x for x in others if x]
+
 # ---------- rhythm
 def longest(ds):
     best = run = 0; prev = None
@@ -252,9 +297,10 @@ data = dict(year=YEAR, first_day=str(first), last_day=str(END), messages=n_msg, 
         sessions=len(tok_sessions), best_day=max(byday.values(), default=0), weeks=weeks, cost=round(cost, 2), cache_saved=round(saved, 2),
         cache_share=round(tot[2] / tokens, 4) if tokens else 0,
         models=[dict(name=k, tokens=a[0], cost=round(a[1], 2)) for k, a in sorted(fam.items(), key=lambda x: -x[1][1])], unpriced=dict(unpriced)),
-    shipping=ship, commits=dict(total=len(shas), after_midnight=sum(nights.values()), nights=dict(sorted(nights.items())), signed=len(signed), signers=dict(signers.most_common())), top_words=[[w, n] for w, n in cand[:150]], top_phrases=[[w, n] for w, n in pairs[:50]])
+    shipping=ship, others=others, commits=dict(total=len(shas), after_midnight=sum(nights.values()), nights=dict(sorted(nights.items())), signed=len(signed), signers=dict(signers.most_common())), top_words=[[w, n] for w, n in cand[:150]], top_phrases=[[w, n] for w, n in pairs[:50]])
 out = Path(A.out); out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding='utf-8')
 print(f'{out}: {n_msg:,} messages, {len(days)} active days, {tokens:,} tokens in {data["tokens"]["days"]} days, {ship["total"]:,} from {ship["source"]}')
 if unpriced: print('No price for:', ', '.join(unpriced), '- left out of the bill. Add them to scripts/prices.json and run again.')
+for x in others: print(f'{x["name"]}: {x["sessions"]:,} sessions, {x["tokens"]:,} tokens' + ('' if x['cost'] is not None else '. No price for: ' + ', '.join(m['name'] for m in x['models'] if m['cost'] is None) + ' - see "others" in scripts/prices.json'))
 if (first - START).days > 31: print(f'Logs start on {first}. Claude Code deletes old transcripts (cleanupPeriodDays), so earlier work may be missing.')

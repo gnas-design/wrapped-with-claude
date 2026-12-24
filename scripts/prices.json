@@ -2,6 +2,8 @@
   "_source": "https://platform.claude.com/docs/en/about-claude/pricing (checked 2026-12-23)",
   "_unit": "USD per million tokens: input, output, cache_read, cache_write_5m, cache_write_1h",
   "_note": "Longest matching prefix wins. long = the rates for prompts over 100,000 tokens.",
+  "_others": "Other tools, USD per million tokens: input, cached input, output. Empty on purpose: look the rate up on the maker's own page.",
+  "others": {},
   "models": {
     "claude-fable-5-2": [8, 40, 0.20, 10, 16],
     "claude-mythos-5-2": [8, 40, 0.20, 10, 16],
